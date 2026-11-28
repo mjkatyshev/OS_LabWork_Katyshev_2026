@@ -1,0 +1,39 @@
+#include <math.h>
+#include <stdlib.h>
+#include <string.h>
+#include "contract.h"
+
+float cos_derivative(float a, float dx) {
+    if (isnan(a) || isinf(a) || isnan(dx) || isinf(dx)) return NAN;
+    if (dx == 0.0f) return NAN;
+    return (cosf(a + dx) - cosf(a - dx)) / (2.0f * dx);
+}
+
+int prime_count(int a, int b) {
+    if (a > b) return 0;
+    if (b < 2) return 0;
+
+    unsigned char *is_prime = malloc((size_t)(b + 1) * sizeof(unsigned char));
+    if (is_prime == NULL) return -1;
+
+    memset(is_prime, 1, (size_t)(b + 1));
+    is_prime[0] = 0;
+    is_prime[1] = 0;
+
+    for (int p = 2; (long long)p * p <= b; p++) {
+        if (is_prime[p]) {
+            for (long long k = (long long)p * p; k <= b; k += p) {
+                is_prime[k] = 0;
+            }
+        }
+    }
+
+    int start = (a < 2) ? 2 : a;
+    int count = 0;
+    for (int n = start; n <= b; n++) {
+        if (is_prime[n]) count++;
+    }
+
+    free(is_prime);
+    return count;
+}

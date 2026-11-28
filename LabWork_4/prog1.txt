@@ -1,0 +1,55 @@
+#include <stdio.h>
+#include <string.h>
+#include <math.h>
+#include "contract.h"
+
+#define MAX_LINE 256
+
+int main(void) {
+    char line[MAX_LINE];
+
+    printf("Commands:\n");
+    printf("   1 <a> <dx>  - cos_derivative(a, dx)\n");
+    printf("   2 <a> <b>   - prime_count(a, b)\n");
+    printf("   q           - Escape\n");
+
+    while (1) {
+        printf(">  ");
+        fflush(stdout);
+
+        if (fgets(line, sizeof(line), stdin) == NULL) break;
+
+        char cmd = line[0];
+        if (cmd == 'q' || cmd == 'Q') break;
+        if (cmd == '\n' || cmd == '\0')  continue;
+        if (cmd == '1') {
+            float a, dx;
+            int n = sscanf(line + 1, "%f %f", &a, &dx);
+            if (n != 2) {
+                printf("Error: command 1 requires 2 real-number arguments\n");
+                continue;
+            }
+            float result = cos_derivative(a, dx);
+            if (isnan(result)) {
+                printf("Error: cos_derivative returned NAN\n");
+            } else {
+                printf("cos_derivative(%.6f, %.6f) = %.6f\n", a, dx, result);
+            }
+        } else if (cmd == '2') {
+            int a, b;
+            int n = sscanf(line + 1, "%d %d", &a, &b);
+            if (n != 2) {
+                printf("Error: command 2 requires 2 whole arguments\n");
+            }
+            int result = prime_count(a, b);
+            if (result < 0) {
+                printf("Error: prime_count returned %d\n", result);
+            } else {
+                printf("prime_count(%d, %d) = %d\n", a, b, result);
+            }
+        } else {
+            printf("Unknown command: '%c'\n", cmd);
+        }
+    }
+    return 0;
+}

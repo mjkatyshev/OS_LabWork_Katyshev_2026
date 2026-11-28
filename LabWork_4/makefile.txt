@@ -1,0 +1,23 @@
+CC      = gcc
+CFLAGS  = -Wall -Wextra -fPIC
+LDLIBS  = -lm
+RPATH   = -Wl,-rpath,'$$ORIGIN'
+
+all: libmathlib1.so libmathlib2.so prog1 prog2
+
+libmathlib1.so: impl1.c contract.h
+	$(CC) $(CFLAGS) -shared -o $@ impl1.c $(LDLIBS)
+
+libmathlib2.so: impl2.c contract.h
+	$(CC) $(CFLAGS) -shared -o $@ impl2.c $(LDLIBS)
+
+prog1: prog1.c contract.h libmathlib1.so
+	$(CC) $(CFLAGS) -o $@ prog1.c -L. -lmathlib1 $(LDLIBS) $(RPATH)
+
+prog2: prog2.c contract.h
+	$(CC) $(CFLAGS) -o $@ prog2.c -ldl $(LDLIBS)
+
+clean:
+	rm -f libmathlib1.so libmathlib2.so prog1 prog2 *.o
+
+.PHONY: all clean

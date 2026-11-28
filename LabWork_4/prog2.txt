@@ -1,0 +1,124 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <math.h>
+#include <dlfcn.h>
+#include "contract.h"
+
+#define MAX_LINE 256
+
+typedef float (*cos_derivative_fn)(float, float);
+typedef int (*prime_cnt_fn)(int, int);
+
+static void *g_handle = NULL;
+static cos_derivative_fn g_cos_deriv = NULL;
+static prime_cnt_fn g_prime_cnt = NULL;
+static const char *g_current_lib = NULL;
+
+static int load_library(const char *path) {
+    void *h = dlopen(path, RTLD_LAZY);
+    if (h == NULL) {
+        fprintf(stderr, "dlopen failed: %s\n", dlerror());
+        return -1;
+    }
+
+    (void)dlerror();
+
+    cos_derivative_fn cos_deriv = (cos_derivative_fn) dlsym(h, "cos_derivative");
+    prime_cnt_fn prime_cnt = (prime_cnt_fn) dlsym(h, "prime_count");
+
+    const char *err;
+    if ((err = dlerror()) != NULL) {
+        fprintf(stderr, "dlsym failed: %s\n", err);
+        dlclose(h);
+        return -1;
+    }
+
+    if (g_handle != NULL) {
+        dlclose(g_handle);
+    }
+
+    g_handle = h;
+    g_cos_deriv = cos_deriv;
+    g_prime_cnt = prime_cnt;
+    g_current_lib = path;
+
+    printf("[library loaded: %s]\n", path);
+    return 0;
+}
+
+int main(void) {
+    char line[MAX_LINE];
+
+    if (load_library("./libmathlib1.so") != 0) {
+        fprintf(stderr,"Failed to load the initial library\n");
+        return 1;
+    }
+
+    printf("Commands:\n");
+    printf("   0          - switch library\n");
+    printf("   1 <a> <dx> - cos_derivative(a, dx)\n");
+    printf("   2 <a> <b>  - prime_count(a, b)\n");
+    printf("   q          - Escape\n");
+
+    while (1) {
+        printf("[%s] > ", g_current_lib);
+        fflush(stdout);
+
+        if (fgets(line, sizeof(line), stdin) == NULL) break;
+
+        char cmd = line[0];
+
+        if (cmd == 'q' || cmd == 'Q') break;
+        if (cmd == '\n' || cmd == '\0') continue;
+
+        if (cmd == '0') {
+            const char *next;
+            if (strstr(g_current_lib, "libmathlib1") != NULL) {
+                next = "./libmathlib2.so";
+            } else {
+                next = "./libmathlib1.so";
+            }
+            load_library(next);
+        } else if (cmd == '1') {
+            float a, dx;
+            int n = sscanf(line + 1, "%f %f", &a, &dx);
+            if (n != 2) {
+                printf("Error: command 1 requires 2 real-number arguments\n");
+            } else if (g_cos_deriv == NULL) {
+                printf("Error: library not loaded\n");
+            } else {
+                float result = g_cos_deriv(a, dx);
+                if (isnan(result)) {
+                    printf("Error: cos_derivative returned NAN\n");
+                } else {
+                    printf("cos_derivative(%.6f, %.6f) = %.6f\n", a, dx, result);
+                }
+            }
+        } else if (cmd == '2') {
+            int a, b;
+            int n = sscanf(line + 1, "%d %d", &a, &b);
+            if (n != 2) {
+                printf("Error: command 2 requires 2 whole arguments\n");
+            } else if (g_prime_cnt == NULL) {
+                printf("Error: library not loaded\n");
+            } else {
+                int result = g_prime_cnt(a, b);
+                if (result < 0) {
+                    printf("Error: prime_count returned %d\n", result);
+                } else {
+                    printf("prime_count(%d, %d) = %d\n", a, b, result);
+                }
+            }
+        } else {
+            printf("Unknown command: '%c'\n", cmd);
+        }
+    }
+
+    if (g_handle != NULL) {
+        dlclose(g_handle);
+        g_handle = NULL;
+    }
+
+    return 0;
+}

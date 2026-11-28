@@ -1,0 +1,25 @@
+#include <math.h>
+#include "contract.h"
+
+float cos_derivative(float a, float dx) {
+    if (isnan(a) || isinf(a) || isnan(dx) || isinf(dx)) return NAN;
+    if (dx == 0.0f) return NAN;
+    return (cosf(a + dx) - cosf(a)) / dx;
+}
+
+static int is_prime_naive(int n) {
+    if (n < 2) return 0;
+    for (int d = 2; d < n; d++) {
+        if (n % d == 0) return 0;
+    }
+    return 1;
+}
+
+int prime_count(int a, int b) {
+    if (a > b) return 0;
+    int count = 0;
+    for (int n = a; n <= b; n++) {
+        if (is_prime_naive(n)) count++;
+    }
+    return count;
+}
